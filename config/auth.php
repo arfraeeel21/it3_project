@@ -1,33 +1,40 @@
 <?php
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Check if user is logged in
+// Check login
 function checkLogin() {
+
     if (!isset($_SESSION['user_id'])) {
         header("Location: ../login.php");
         exit;
     }
+
 }
 
-// Admin access only
+// Admin only
 function adminOnly() {
+
     checkLogin();
 
     if ($_SESSION['role'] !== 'admin') {
-        header("Location: ../dashboard.php");
+        header("Location: ../index.php");
         exit;
     }
+
 }
 
-// Member access
+// Member only
 function memberOnly() {
+
     checkLogin();
 
     if ($_SESSION['role'] !== 'member') {
         header("Location: ../admin/dashboard.php");
         exit;
     }
+
 }
 ?>
