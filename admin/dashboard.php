@@ -50,7 +50,6 @@ $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <p>Welcome, Administrator!</p>
 
     <div class="row g-3 mt-3">
-
         <div class="col-md-3">
             <div class="card bg-primary text-white">
                 <div class="card-body">
@@ -86,7 +85,6 @@ $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
                 </div>
             </div>
         </div>
-
     </div>
 
     <h4 class="mt-5">Management</h4>
@@ -96,9 +94,9 @@ $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
         <a href="contributions.php" class="list-group-item list-group-item-action">Manage Contributions</a>
         <a href="expenses.php" class="list-group-item list-group-item-action">Manage Expenses</a>
         <a href="transactions.php" class="list-group-item list-group-item-action">Transaction History</a>
+        <a href="activity_logs.php" class="list-group-item list-group-item-action">Activity Logs</a>
     </div>
 
-    <!-- User Login History -->
     <h4 class="mt-5">User Login History</h4>
 
     <div class="table-responsive mt-3">
@@ -121,6 +119,7 @@ $users = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </tbody>
         </table>
     </div>
+
 </div>
 
 </body>
