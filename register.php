@@ -16,10 +16,12 @@ if (isset($_POST['register'])) {
     try {
         $stmt->execute([$username, $password]);
 
-        $stmt = $pdo->prepare(
-            "INSERT INTO members (name, contact) VALUES (?, ?)"
-        );
-        $stmt->execute([$name, $contact]);
+    $user_id = $pdo->lastInsertId();
+
+$stmt = $pdo->prepare(
+    "INSERT INTO members (user_id, name, contact) VALUES (?, ?, ?)"
+);
+$stmt->execute([$user_id, $name, $contact]);
 
         header("Location: login.php");
         exit;

@@ -22,6 +22,11 @@ if (isset($_POST['login'])) {
         $_SESSION['user'] = $user['username'];
         $_SESSION['role'] = $user['role'];
 
+        $stmt = $pdo->prepare("
+    UPDATE users SET last_login = NOW() WHERE id = ?
+");
+$stmt->execute([$user['id']]);
+
         if ($user['role'] === 'admin') {
             header("Location: admin/dashboard.php");
         } else {
