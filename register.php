@@ -1,0 +1,44 @@
+<?php
+require_once 'config/database.php';
+
+$error = "";
+
+if (isset($_POST['register'])) {
+    $username = $_POST['username'];
+    $password = password_hash($_POST['password'], PASSWORD_DEFAULT);
+    $name = $_POST['name'];
+    $contact = $_POST['contact'];
+
+    $stmt = $pdo->prepare(
+        "INSERT INTO users (username, password, role) VALUES (?, ?, 'member')"
+    );
+
+    try {
+        $stmt->execute([$username, $password]);
+
+        $stmt = $pdo->prepare(
+            "INSERT INTO members (name, contact) VALUES (?, ?)"
+        );
+        $stmt->execute([$name, $contact]);
+
+        header("Location: login.php");
+        exit;
+    } catch (PDOException $e) {
+        $error = "Username already exists or registration failed.";
+    }
+}
+?>
+
+<h2>Member Registration</h2>
+
+<form method="POST">
+    <input name="name" placeholder="Full Name" required><br><br>
+    <input name="contact" placeholder="Contact Number" required><br><br>
+    <input name="username" placeholder="Username" required><br><br>
+    <input type="password" name="password" placeholder="Password" required><br><br>
+    <button name="register">Register</button>
+</form>
+
+<p style="color:red;"><?= htmlspecialchars($error) ?></p>
+
+<a href="login.php">Already have an account? Login</a>

@@ -10,7 +10,7 @@ if (!isset($_SESSION['user']) || $_SESSION['user'] !== 'admin') {
     exit;
 }
 
-// Dashboard statistics
+// Dashboard
 $members = $pdo->query("SELECT COUNT(*) FROM members")->fetchColumn();
 
 $collections = $pdo->query("
