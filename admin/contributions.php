@@ -19,11 +19,21 @@ if (isset($_POST['add'])) {
 
     $stmt->execute([$member_id, $amount]);
 
-logActivity($pdo, $_SESSION['user_id'], 'Added a contribution');
+    // Get member name
+    $stmt = $pdo->prepare("SELECT name FROM members WHERE id = ?");
+    $stmt->execute([$member_id]);
+    $member_name = $stmt->fetchColumn();
+
+    logActivity(
+        $pdo,
+        $_SESSION['user_id'],
+        "Added contribution of ₱$amount for $member_name"
+    );
 
     header("Location: contributions.php");
     exit;
 }
+
 
 // Get members
 $members = $pdo->query("

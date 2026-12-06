@@ -2,6 +2,7 @@
 <?php
 require_once '../config/database.php';
 require_once '../config/auth.php';
+require_once '../config/log_activity.php';
 
 adminOnly();
 
@@ -29,6 +30,8 @@ if (isset($_POST['update'])) {
 
     $stmt->execute([$name, $contact, $id]);
 
+    logActivity($pdo, $_SESSION['user_id'], 'Updated member information');
+
     header("Location: members.php");
     exit;
 }
@@ -41,7 +44,6 @@ if (isset($_POST['update'])) {
     <title>Edit Member</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-
 <body class="bg-light">
 
 <div class="container mt-5">
@@ -52,21 +54,16 @@ if (isset($_POST['update'])) {
 
         <div class="card-body">
             <form method="POST">
-
                 <div class="mb-3">
                     <label>Member Name</label>
-                    <input type="text" name="name"
-                        class="form-control"
-                        value="<?= htmlspecialchars($member['name']) ?>"
-                        required>
+                    <input type="text" name="name" class="form-control"
+                        value="<?= htmlspecialchars($member['name']) ?>" required>
                 </div>
 
                 <div class="mb-3">
                     <label>Contact Number</label>
-                    <input type="text" name="contact"
-                        class="form-control"
-                        value="<?= htmlspecialchars($member['contact']) ?>"
-                        required>
+                    <input type="text" name="contact" class="form-control"
+                        value="<?= htmlspecialchars($member['contact']) ?>" required>
                 </div>
 
                 <button type="submit" name="update" class="btn btn-primary">
@@ -74,7 +71,6 @@ if (isset($_POST['update'])) {
                 </button>
 
                 <a href="members.php" class="btn btn-secondary">Cancel</a>
-
             </form>
         </div>
     </div>
