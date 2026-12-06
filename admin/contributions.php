@@ -1,6 +1,9 @@
+
 <?php
 require_once '../config/database.php';
 require_once '../config/auth.php';
+require_once '../config/log_activity.php';
+
 
 adminOnly();
 
@@ -10,11 +13,13 @@ if (isset($_POST['add'])) {
     $amount = $_POST['amount'];
 
     $stmt = $pdo->prepare("
-    INSERT INTO payments (member_id, amount_paid, payment_date)
-    VALUES (?, ?, NOW())
-");
+        INSERT INTO payments (member_id, amount_paid, payment_date)
+        VALUES (?, ?, NOW())
+    ");
 
-$stmt->execute([$member_id, $amount]);
+    $stmt->execute([$member_id, $amount]);
+
+logActivity($pdo, $_SESSION['user_id'], 'Added a contribution');
 
     header("Location: contributions.php");
     exit;
@@ -23,7 +28,7 @@ $stmt->execute([$member_id, $amount]);
 // Get members
 $members = $pdo->query("
     SELECT * FROM members ORDER BY name ASC
-")->fetchAll();
+")->fetchAll(PDO::FETCH_ASSOC);
 
 // Get contributions
 $payments = $pdo->query("
@@ -31,7 +36,7 @@ $payments = $pdo->query("
     FROM payments
     JOIN members ON payments.member_id = members.id
     ORDER BY payments.id DESC
-")->fetchAll();
+")->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -55,20 +60,17 @@ $payments = $pdo->query("
         </div>
 
         <div class="card-body">
-
             <form method="POST">
 
                 <div class="mb-3">
                     <label>Select Member</label>
                     <select name="member_id" class="form-select" required>
                         <option value="">Choose Member</option>
-
                         <?php foreach ($members as $member): ?>
                             <option value="<?= $member['id'] ?>">
                                 <?= htmlspecialchars($member['name']) ?>
                             </option>
                         <?php endforeach; ?>
-
                     </select>
                 </div>
 
@@ -84,7 +86,6 @@ $payments = $pdo->query("
                 </button>
 
             </form>
-
         </div>
     </div>
 
@@ -94,35 +95,40 @@ $payments = $pdo->query("
         </div>
 
         <div class="card-body table-responsive">
-
             <table class="table table-bordered table-striped">
                 <thead>
                     <tr>
                         <th>ID</th>
                         <th>Member</th>
                         <th>Amount</th>
-                        <th>Payment Date</th>
+                        <th>Payment Date & Time</th>
                     </tr>
                 </thead>
 
                 <tbody>
-
                     <?php foreach ($payments as $payment): ?>
                     <tr>
                         <td><?= $payment['id'] ?></td>
                         <td><?= htmlspecialchars($payment['name']) ?></td>
                         <td>₱<?= number_format($payment['amount_paid'], 2) ?></td>
-                        <td><?= $payment['payment_date'] ?></td>
+                        <td>
+                            <?= date('M d, Y h:i:s A', strtotime($payment['payment_date'])) ?>
+                        </td>
                     </tr>
                     <?php endforeach; ?>
 
+                    <?php if (empty($payments)): ?>
+                    <tr>
+                        <td colspan="4" class="text-center">
+                            No contributions recorded.
+                        </td>
+                    </tr>
+                    <?php endif; ?>
                 </tbody>
             </table>
-
         </div>
     </div>
 
 </div>
-
 </body>
 </html>

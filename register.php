@@ -18,9 +18,11 @@ if (isset($_POST['register'])) {
 
     $user_id = $pdo->lastInsertId();
 
-$stmt = $pdo->prepare(
-    "INSERT INTO members (user_id, name, contact) VALUES (?, ?, ?)"
-);
+$stmt = $pdo->prepare("
+    INSERT INTO members (user_id, name, contact, created_at)
+    VALUES (?, ?, ?, NOW())
+");
+
 $stmt->execute([$user_id, $name, $contact]);
 
         header("Location: login.php");

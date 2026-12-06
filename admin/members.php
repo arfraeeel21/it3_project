@@ -1,3 +1,4 @@
+
 <?php
 require_once '../config/database.php';
 require_once '../config/auth.php';
@@ -17,12 +18,14 @@ if (!$member) {
 
 // Update member
 if (isset($_POST['update'])) {
-    $name = $_POST['name'];
-    $contact = $_POST['contact'];
+    $name = trim($_POST['name']);
+    $contact = trim($_POST['contact']);
 
-    $stmt = $pdo->prepare(
-        "UPDATE members SET name = ?, contact = ? WHERE id = ?"
-    );
+    $stmt = $pdo->prepare("
+        UPDATE members
+        SET name = ?, contact = ?, updated_at = NOW()
+        WHERE id = ?
+    ");
 
     $stmt->execute([$name, $contact, $id]);
 
@@ -42,14 +45,12 @@ if (isset($_POST['update'])) {
 <body class="bg-light">
 
 <div class="container mt-5">
-
     <div class="card shadow">
         <div class="card-header bg-warning">
             <h4>Edit Member</h4>
         </div>
 
         <div class="card-body">
-
             <form method="POST">
 
                 <div class="mb-3">
@@ -72,15 +73,11 @@ if (isset($_POST['update'])) {
                     Update Member
                 </button>
 
-                <a href="members.php" class="btn btn-secondary">
-                    Cancel
-                </a>
+                <a href="members.php" class="btn btn-secondary">Cancel</a>
 
             </form>
-
         </div>
     </div>
-
 </div>
 
 </body>
