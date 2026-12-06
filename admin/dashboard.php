@@ -1,16 +1,11 @@
+
 <?php
 require_once '../config/database.php';
 require_once '../config/auth.php';
 
 adminOnly();
 
-// Admin access
-if (!isset($_SESSION['user']) || $_SESSION['user'] !== 'admin') {
-    header("Location: ../login.php");
-    exit;
-}
-
-// Dashboard
+// Dashboard statistics
 $members = $pdo->query("SELECT COUNT(*) FROM members")->fetchColumn();
 
 $collections = $pdo->query("
@@ -22,6 +17,14 @@ $expenses = $pdo->query("
 ")->fetchColumn() ?? 0;
 
 $balance = $collections - $expenses;
+
+// User login history
+$stmt = $pdo->query("
+    SELECT username, last_login, last_logout
+    FROM users
+    ORDER BY id DESC
+");
+$users = $stmt->fetchAll(PDO::FETCH_ASSOC);
 ?>
 
 <!DOCTYPE html>
@@ -30,7 +33,6 @@ $balance = $collections - $expenses;
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - Tropa Ambagan</title>
-
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
@@ -96,8 +98,30 @@ $balance = $collections - $expenses;
         <a href="transactions.php" class="list-group-item list-group-item-action">Transaction History</a>
     </div>
 
+    <!-- User Login History -->
+    <h4 class="mt-5">User Login History</h4>
+
+    <div class="table-responsive mt-3">
+        <table class="table table-bordered table-striped bg-white">
+            <thead class="table-primary">
+                <tr>
+                    <th>Username</th>
+                    <th>Last Login</th>
+                    <th>Last Logout</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($users as $user): ?>
+                <tr>
+                    <td><?= htmlspecialchars($user['username']) ?></td>
+                    <td><?= htmlspecialchars($user['last_login'] ?? 'No login yet') ?></td>
+                    <td><?= htmlspecialchars($user['last_logout'] ?? 'No logout yet') ?></td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
 </div>
 
 </body>
 </html>
-<?
