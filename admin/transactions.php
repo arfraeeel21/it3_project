@@ -1,3 +1,4 @@
+
 <?php
 require_once '../config/database.php';
 require_once '../config/auth.php';
@@ -9,20 +10,27 @@ $payments = $pdo->query("
     payments.payment_date AS date, 'Contribution' AS type
     FROM payments
     JOIN members ON payments.member_id = members.id
-")->fetchAll();
+")->fetchAll(PDO::FETCH_ASSOC);
 
 $expenses = $pdo->query("
-    SELECT description AS name, amount, expense_date AS date,
-    'Expense' AS type
+    SELECT description AS name, amount,
+    expense_date AS date, 'Expense' AS type
     FROM expenses
-")->fetchAll();
+")->fetchAll(PDO::FETCH_ASSOC);
 
+// Combine transactions
 $transactions = array_merge($payments, $expenses);
+
+// Sort newest first
+usort($transactions, function ($a, $b) {
+    return strtotime($b['date']) - strtotime($a['date']);
+});
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
     <title>Transaction History</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
@@ -34,24 +42,42 @@ $transactions = array_merge($payments, $expenses);
 
     <a href="dashboard.php" class="btn btn-secondary mb-3">Back</a>
 
-    <table class="table table-bordered table-striped">
-        <tr>
-            <th>Name / Description</th>
-            <th>Type</th>
-            <th>Amount</th>
-            <th>Date</th>
-        </tr>
+    <div class="card">
+        <div class="card-body table-responsive">
 
-        <?php foreach ($transactions as $t): ?>
-        <tr>
-            <td><?= htmlspecialchars($t['name']) ?></td>
-            <td><?= $t['type'] ?></td>
-            <td>₱<?= number_format($t['amount'], 2) ?></td>
-            <td><?= htmlspecialchars($t['date']) ?></td>
-        </tr>
-        <?php endforeach; ?>
+            <table class="table table-bordered table-striped">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Name / Description</th>
+                        <th>Type</th>
+                        <th>Amount</th>
+                        <th>Date & Time</th>
+                    </tr>
+                </thead>
 
-    </table>
+                <tbody>
+                    <?php foreach ($transactions as $t): ?>
+                    <tr>
+                        <td><?= htmlspecialchars($t['name']) ?></td>
+                        <td><?= htmlspecialchars($t['type']) ?></td>
+                        <td>₱<?= number_format($t['amount'], 2) ?></td>
+                        <td>
+                            <?= date('M d, Y h:i:s A', strtotime($t['date'])) ?>
+                        </td>
+                    </tr>
+                    <?php endforeach; ?>
+
+                    <?php if (empty($transactions)): ?>
+                    <tr>
+                        <td colspan="4" class="text-center">No transactions yet.</td>
+                    </tr>
+                    <?php endif; ?>
+                </tbody>
+
+            </table>
+
+        </div>
+    </div>
 
 </div>
 </body>

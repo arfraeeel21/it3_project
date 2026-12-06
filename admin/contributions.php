@@ -10,11 +10,11 @@ if (isset($_POST['add'])) {
     $amount = $_POST['amount'];
 
     $stmt = $pdo->prepare("
-        INSERT INTO payments (member_id, amount_paid, payment_date)
-        VALUES (?, ?, NOW())
-    ");
+    INSERT INTO payments (member_id, amount_paid, payment_date)
+    VALUES (?, ?, NOW())
+");
 
-    $stmt->execute([$member_id, $amount]);
+$stmt->execute([$member_id, $amount]);
 
     header("Location: contributions.php");
     exit;

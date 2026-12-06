@@ -134,7 +134,7 @@ $total = $pdo->query("
                         </td>
 
                         <td>
-                            <?= htmlspecialchars($expense['expense_date']) ?>
+                            <?= date('M d, Y - h:i:s A', strtotime($expense['expense_date'])) ?>
                         </td>
                     </tr>
 
