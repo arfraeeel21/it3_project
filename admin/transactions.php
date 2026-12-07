@@ -20,21 +20,20 @@ $expenses = $pdo->query("
     FROM expenses
 ")->fetchAll(PDO::FETCH_ASSOC);
 
-// Combine transactions
+// Combine and sort
 $transactions = array_merge($payments, $expenses);
 
-// Sort newest first
 usort($transactions, fn($a, $b) =>
     strtotime($b['date']) - strtotime($a['date'])
 );
 
-// Calculate totals
+// Financial totals
 $totalIncome = $pdo->query("
-    SELECT COALESCE(SUM(amount_paid), 0) FROM payments
+    SELECT COALESCE(SUM(amount_paid),0) FROM payments
 ")->fetchColumn();
 
 $totalExpenses = $pdo->query("
-    SELECT COALESCE(SUM(amount), 0) FROM expenses
+    SELECT COALESCE(SUM(amount),0) FROM expenses
 ")->fetchColumn();
 
 $balance = $totalIncome - $totalExpenses;
@@ -43,60 +42,96 @@ $balance = $totalIncome - $totalExpenses;
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <title>Transaction History</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Transactions - Tropa Ambagan</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<style>
+body { background:#f4f6f9; font-family:Arial,sans-serif; }
+.sidebar {
+    width:240px; height:100vh; position:fixed;
+    background:#172b4d; padding:25px 15px; color:white;
+}
+.sidebar h4 { text-align:center; margin-bottom:30px; }
+.sidebar a {
+    display:block; color:#dce6f5; text-decoration:none;
+    padding:13px; margin-bottom:6px; border-radius:6px;
+}
+.sidebar a:hover, .sidebar a.active {
+    background:#1976d2; color:white;
+}
+.main { margin-left:240px; padding:30px; }
+.card {
+    border:0; border-radius:10px;
+    box-shadow:0 2px 8px #00000010;
+}
+@media(max-width:768px) {
+    .sidebar { width:100%; height:auto; position:relative; }
+    .main { margin-left:0; padding:15px; }
+}
+</style>
 </head>
 
-<body class="bg-light">
+<body>
 
-<div class="container mt-5">
+<div class="sidebar">
+    <h4>Tropa Ambagan</h4>
+    <a href="dashboard.php">Dashboard</a>
+    <a href="members.php">Members</a>
+    <a href="contributions.php">Contributions</a>
+    <a href="expenses.php">Expenses</a>
+    <a href="events.php">Events</a>
+    <a href="transactions.php" class="active">Transactions</a>
+    <a href="activity_logs.php">Activity Logs</a>
+    <a href="../logout.php" class="mt-4">Logout</a>
+</div>
+
+<div class="main">
 
     <h2>Transaction History</h2>
-    <a href="dashboard.php" class="btn btn-secondary mb-3">Back</a>
+    <p class="text-muted">View all group contributions and expenses.</p>
 
-    <!-- Summary -->
-    <div class="row mb-4">
+    <!-- Financial Summary -->
+    <div class="row g-3 mb-4">
 
-        <div class="col-md-4 mb-2">
-            <div class="card bg-success text-white">
-                <div class="card-body">
-                    <h6>Total Contributions</h6>
-                    <h4>₱<?= number_format($totalIncome, 2) ?></h4>
-                </div>
+        <div class="col-md-4">
+            <div class="card p-4">
+                <h6 class="text-muted">Total Contributions</h6>
+                <h3 class="text-success">
+                    ₱<?= number_format($totalIncome,2) ?>
+                </h3>
             </div>
         </div>
 
-        <div class="col-md-4 mb-2">
-            <div class="card bg-danger text-white">
-                <div class="card-body">
-                    <h6>Total Expenses</h6>
-                    <h4>₱<?= number_format($totalExpenses, 2) ?></h4>
-                </div>
+        <div class="col-md-4">
+            <div class="card p-4">
+                <h6 class="text-muted">Total Expenses</h6>
+                <h3 class="text-danger">
+                    ₱<?= number_format($totalExpenses,2) ?>
+                </h3>
             </div>
         </div>
 
-        <div class="col-md-4 mb-2">
-            <div class="card bg-primary text-white">
-                <div class="card-body">
-                    <h6>Remaining Balance</h6>
-                    <h4>₱<?= number_format($balance, 2) ?></h4>
-                </div>
+        <div class="col-md-4">
+            <div class="card p-4">
+                <h6 class="text-muted">Remaining Balance</h6>
+                <h3 class="text-primary">
+                    ₱<?= number_format($balance,2) ?>
+                </h3>
             </div>
         </div>
 
     </div>
 
-    <!-- Transaction History -->
-    <div class="card">
-        <div class="card-header bg-dark text-white">
-            All Transactions
-        </div>
+    <!-- Transaction Table -->
+    <div class="card p-4">
 
-        <div class="card-body table-responsive">
+        <h5 class="mb-3">All Transactions</h5>
 
-            <table class="table table-bordered table-striped">
-                <thead class="table-dark">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
                     <tr>
                         <th>Name / Description</th>
                         <th>Type</th>
@@ -106,7 +141,7 @@ $balance = $totalIncome - $totalExpenses;
                 </thead>
 
                 <tbody>
-                    <?php foreach ($transactions as $t): ?>
+                <?php foreach ($transactions as $t): ?>
                     <tr>
                         <td><?= htmlspecialchars($t['name']) ?></td>
 
@@ -116,26 +151,27 @@ $balance = $totalIncome - $totalExpenses;
                             </span>
                         </td>
 
-                        <td>₱<?= number_format($t['amount'], 2) ?></td>
+                        <td class="<?= $t['type'] == 'Contribution' ? 'text-success' : 'text-danger' ?> fw-bold">
+                            ₱<?= number_format($t['amount'],2) ?>
+                        </td>
 
                         <td>
-                            <?= date('M d, Y h:i:s A', strtotime($t['date'])) ?>
+                            <?= date('M d, Y h:i A', strtotime($t['date'])) ?>
                         </td>
                     </tr>
-                    <?php endforeach; ?>
+                <?php endforeach; ?>
 
-                    <?php if (empty($transactions)): ?>
+                <?php if (empty($transactions)): ?>
                     <tr>
                         <td colspan="4" class="text-center">
                             No transactions yet.
                         </td>
                     </tr>
-                    <?php endif; ?>
+                <?php endif; ?>
                 </tbody>
-
             </table>
-
         </div>
+
     </div>
 
 </div>

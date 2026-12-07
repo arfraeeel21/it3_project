@@ -18,11 +18,8 @@ if (isset($_POST['add'])) {
         ");
         $stmt->execute([$description, $amount]);
 
-        logActivity(
-            $pdo,
-            $_SESSION['user_id'],
-            "Added expense: $description - ₱$amount"
-        );
+        logActivity($pdo, $_SESSION['user_id'],
+            "Added expense: $description - ₱$amount");
     }
 
     header("Location: expenses.php");
@@ -37,17 +34,12 @@ if (isset($_POST['update'])) {
 
     if ($description !== '' && is_numeric($amount) && $amount > 0) {
         $stmt = $pdo->prepare("
-            UPDATE expenses
-            SET description = ?, amount = ?
-            WHERE id = ?
+            UPDATE expenses SET description=?, amount=? WHERE id=?
         ");
         $stmt->execute([$description, $amount, $id]);
 
-        logActivity(
-            $pdo,
-            $_SESSION['user_id'],
-            "Updated expense: $description - ₱$amount"
-        );
+        logActivity($pdo, $_SESSION['user_id'],
+            "Updated expense: $description - ₱$amount");
     }
 
     header("Location: expenses.php");
@@ -59,218 +51,186 @@ if (isset($_GET['delete'])) {
     $id = $_GET['delete'];
 
     $stmt = $pdo->prepare("
-        SELECT description, amount
-        FROM expenses WHERE id = ?
+        SELECT description, amount FROM expenses WHERE id=?
     ");
     $stmt->execute([$id]);
     $expense = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($expense) {
-        $stmt = $pdo->prepare("DELETE FROM expenses WHERE id = ?");
+        $stmt = $pdo->prepare("DELETE FROM expenses WHERE id=?");
         $stmt->execute([$id]);
 
-        logActivity(
-            $pdo,
-            $_SESSION['user_id'],
-            "Deleted expense: {$expense['description']} - ₱{$expense['amount']}"
-        );
+        logActivity($pdo, $_SESSION['user_id'],
+            "Deleted expense: {$expense['description']} - ₱{$expense['amount']}");
     }
 
     header("Location: expenses.php");
     exit;
 }
 
-// Get expense for editing
+// Edit expense
 $editExpense = null;
 
 if (isset($_GET['edit'])) {
-    $stmt = $pdo->prepare("SELECT * FROM expenses WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT * FROM expenses WHERE id=?");
     $stmt->execute([$_GET['edit']]);
     $editExpense = $stmt->fetch(PDO::FETCH_ASSOC);
 }
 
 // Get expenses
 $expenses = $pdo->query("
-    SELECT * FROM expenses
-    ORDER BY id DESC
+    SELECT * FROM expenses ORDER BY id DESC
 ")->fetchAll(PDO::FETCH_ASSOC);
 
 // Total expenses
 $total = $pdo->query("
-    SELECT COALESCE(SUM(amount), 0) FROM expenses
+    SELECT COALESCE(SUM(amount),0) FROM expenses
 ")->fetchColumn();
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Expenses</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expenses - Tropa Ambagan</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<style>
+body { background:#f4f6f9; font-family:Arial,sans-serif; }
+.sidebar {
+    width:240px; height:100vh; position:fixed;
+    background:#172b4d; padding:25px 15px; color:white;
+}
+.sidebar h4 { text-align:center; margin-bottom:30px; }
+.sidebar a {
+    display:block; color:#dce6f5; text-decoration:none;
+    padding:13px; margin-bottom:6px; border-radius:6px;
+}
+.sidebar a:hover, .sidebar a.active {
+    background:#1976d2; color:white;
+}
+.main { margin-left:240px; padding:30px; }
+.card {
+    border:0; border-radius:10px;
+    box-shadow:0 2px 8px #00000010;
+}
+@media(max-width:768px) {
+    .sidebar { width:100%; height:auto; position:relative; }
+    .main { margin-left:0; padding:15px; }
+}
+</style>
 </head>
 
-<body class="bg-light">
+<body>
 
-<div class="container mt-5">
+<div class="sidebar">
+    <h4>Tropa Ambagan</h4>
+    <a href="dashboard.php">Dashboard</a>
+    <a href="members.php">Members</a>
+    <a href="contributions.php">Contributions</a>
+    <a href="expenses.php" class="active">Expenses</a>
+    <a href="events.php">Events</a>
+    <a href="transactions.php">Transactions</a>
+    <a href="activity_logs.php">Activity Logs</a>
+    <a href="../logout.php" class="mt-4">Logout</a>
+</div>
+
+<div class="main">
 
     <h2>Expense Management</h2>
-    <p>Manage Tropa Ambagan group expenses.</p>
+    <p class="text-muted">Manage Tropa Ambagan group expenses.</p>
 
-    <a href="dashboard.php" class="btn btn-secondary mb-3">
-        Back to Dashboard
-    </a>
-
-    <!-- Total Expenses -->
-    <div class="alert alert-danger">
-        <strong>Total Expenses:</strong>
-        ₱<?= number_format($total, 2) ?>
+    <div class="card p-4 mb-4">
+        <h6 class="text-muted">Total Expenses</h6>
+        <h2 class="text-danger">₱<?= number_format($total,2) ?></h2>
     </div>
 
-    <!-- Add Expense -->
-    <div class="card mb-4">
-        <div class="card-header bg-danger text-white">
-            Add New Expense
-        </div>
-
-        <div class="card-body">
-            <form method="POST">
-
-                <div class="mb-3">
-                    <label>Expense Description</label>
-                    <input type="text" name="description"
-                        class="form-control"
-                        placeholder="Enter expense description"
-                        required>
-                </div>
-
-                <div class="mb-3">
-                    <label>Amount (₱)</label>
-                    <input type="number" name="amount"
-                        class="form-control"
-                        min="0.01" step="0.01"
-                        required>
-                </div>
-
-                <button type="submit" name="add"
-                    class="btn btn-danger">
-                    Save Expense
-                </button>
-
-            </form>
-        </div>
-    </div>
-
-    <!-- Edit Expense -->
     <?php if ($editExpense): ?>
-    <div class="card mb-4">
-        <div class="card-header bg-warning">
-            <h5 class="mb-0">Edit Expense</h5>
-        </div>
+    <div class="card p-4 mb-4">
+        <h5>Edit Expense</h5>
 
-        <div class="card-body">
-            <form method="POST">
+        <form method="POST">
+            <input type="hidden" name="id" value="<?= $editExpense['id'] ?>">
 
-                <input type="hidden" name="id"
-                    value="<?= $editExpense['id'] ?>">
+            <label class="mb-2">Description</label>
+            <input type="text" name="description" class="form-control mb-3"
+                value="<?= htmlspecialchars($editExpense['description']) ?>" required>
 
-                <div class="mb-3">
-                    <label>Expense Description</label>
-                    <input type="text" name="description"
-                        class="form-control"
-                        value="<?= htmlspecialchars($editExpense['description']) ?>"
-                        required>
-                </div>
+            <label class="mb-2">Amount (₱)</label>
+            <input type="number" name="amount" class="form-control mb-3"
+                min="0.01" step="0.01"
+                value="<?= htmlspecialchars($editExpense['amount']) ?>" required>
 
-                <div class="mb-3">
-                    <label>Amount (₱)</label>
-                    <input type="number" name="amount"
-                        class="form-control"
-                        min="0.01" step="0.01"
-                        value="<?= htmlspecialchars($editExpense['amount']) ?>"
-                        required>
-                </div>
+            <button name="update" class="btn btn-primary">Update Expense</button>
+            <a href="expenses.php" class="btn btn-secondary">Cancel</a>
+        </form>
+    </div>
+    <?php else: ?>
+    <div class="card p-4 mb-4">
+        <h5>Add New Expense</h5>
 
-                <button type="submit" name="update"
-                    class="btn btn-primary">
-                    Update Expense
-                </button>
+        <form method="POST">
+            <label class="mb-2">Description</label>
+            <input type="text" name="description" class="form-control mb-3"
+                placeholder="Enter expense description" required>
 
-                <a href="expenses.php" class="btn btn-secondary">
-                    Cancel
-                </a>
+            <label class="mb-2">Amount (₱)</label>
+            <input type="number" name="amount" class="form-control mb-3"
+                min="0.01" step="0.01" placeholder="Enter amount" required>
 
-            </form>
-        </div>
+            <button name="add" class="btn btn-danger">Save Expense</button>
+        </form>
     </div>
     <?php endif; ?>
 
-    <!-- Expense History -->
-    <div class="card">
-        <div class="card-header bg-dark text-white">
-            Expense History
-        </div>
+    <div class="card p-4">
+        <h5 class="mb-3">Expense History</h5>
 
-        <div class="card-body table-responsive">
-
-            <table class="table table-bordered table-striped">
-                <thead>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead class="table-light">
                     <tr>
                         <th>ID</th>
                         <th>Description</th>
                         <th>Amount</th>
                         <th>Date & Time</th>
-                        <th>Action</th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
                 <tbody>
-                    <?php foreach ($expenses as $expense): ?>
+                <?php foreach ($expenses as $expense): ?>
                     <tr>
                         <td><?= $expense['id'] ?></td>
-
-                        <td>
-                            <?= htmlspecialchars($expense['description']) ?>
+                        <td><?= htmlspecialchars($expense['description']) ?></td>
+                        <td class="text-danger fw-bold">
+                            ₱<?= number_format($expense['amount'],2) ?>
                         </td>
-
-                        <td>
-                            ₱<?= number_format($expense['amount'], 2) ?>
-                        </td>
-
-                        <td>
-                            <?= date('M d, Y - h:i:s A', strtotime($expense['expense_date'])) ?>
-                        </td>
-
+                        <td><?= date('M d, Y h:i A', strtotime($expense['expense_date'])) ?></td>
                         <td>
                             <a href="expenses.php?edit=<?= $expense['id'] ?>"
-                                class="btn btn-warning btn-sm">
-                                Edit
-                            </a>
+                                class="btn btn-warning btn-sm">Edit</a>
 
                             <a href="expenses.php?delete=<?= $expense['id'] ?>"
                                 class="btn btn-danger btn-sm"
-                                onclick="return confirm('Are you sure you want to delete this expense?')">
+                                onclick="return confirm('Delete this expense?')">
                                 Delete
                             </a>
                         </td>
                     </tr>
-                    <?php endforeach; ?>
+                <?php endforeach; ?>
 
-                    <?php if (empty($expenses)): ?>
+                <?php if (empty($expenses)): ?>
                     <tr>
-                        <td colspan="5" class="text-center">
-                            No expenses recorded.
-                        </td>
+                        <td colspan="5" class="text-center">No expenses recorded.</td>
                     </tr>
-                    <?php endif; ?>
+                <?php endif; ?>
                 </tbody>
             </table>
-
         </div>
     </div>
 
 </div>
-
 </body>
 </html>
