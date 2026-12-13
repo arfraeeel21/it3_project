@@ -9,25 +9,28 @@ if (isset($_POST['register'])) {
     $name = $_POST['name'];
     $contact = $_POST['contact'];
 
-    $stmt = $pdo->prepare(
-        "INSERT INTO users (username, password, role) VALUES (?, ?, 'member')"
-    );
-
     try {
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare(
+            "INSERT INTO users (username, password, role) VALUES (?, ?, 'member')"
+        );
         $stmt->execute([$username, $password]);
 
-    $user_id = $pdo->lastInsertId();
+        $user_id = $pdo->lastInsertId();
 
-$stmt = $pdo->prepare("
-    INSERT INTO members (user_id, name, contact, created_at)
-    VALUES (?, ?, ?, NOW())
-");
+        $stmt = $pdo->prepare("
+            INSERT INTO members (user_id, name, contact, created_at)
+            VALUES (?, ?, ?, NOW())
+        ");
+        $stmt->execute([$user_id, $name, $contact]);
 
-$stmt->execute([$user_id, $name, $contact]);
+        $pdo->commit();
 
         header("Location: login.php");
         exit;
     } catch (PDOException $e) {
+        $pdo->rollBack();
         $error = "Username already exists or registration failed.";
     }
 }

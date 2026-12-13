@@ -153,6 +153,8 @@ body {
 <div class="sidebar">
     <h4>Tropa Ambagan</h4>
 
+    <a href="users.php">Manage Users</a>
+
     <a href="dashboard.php" class="active">
         <span class="material-icons align-middle">dashboard</span> Dashboard
     </a>
