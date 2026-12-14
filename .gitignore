@@ -1,12 +1,2 @@
-
-# Environment variables
-**/.env
-
-# Composer dependencies
-**/vendor/
-
-# Temporary files
-*.log
-
-# IDE settings
-.vscode/
+/vendor/
+/.env
